@@ -1,0 +1,944 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0c29;--bg2:#1a1640;--card:#1e1b4b;--card2:#252060;
+  --accent1:#f59e0b;--accent2:#10b981;--accent3:#3b82f6;--accent4:#ec4899;
+  --text:#f1f5f9;--muted:#94a3b8;
+  --core1:#f59e0b;--core2:#10b981;--core3:#3b82f6;--core4:#ec4899;
+}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,.title{font-family:'Baloo 2',cursive}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;align-items:center;padding:20px 16px;min-height:100vh;animation:fadeIn .4s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* HEADER BAR */
+.topbar{
+  width:100%;background:var(--bg2);border-bottom:1px solid rgba(255,255,255,0.08);
+  padding:10px 16px;display:flex;align-items:center;gap:10px;margin-bottom:18px;
+  border-radius:12px;
+}
+.topbar .game-title{font-family:'Baloo 2',cursive;font-size:17px;font-weight:800;color:var(--accent1)}
+.cores-mini{display:flex;gap:6px;margin-left:auto}
+.core-pip{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.2);transition:all .3s}
+.core-pip.charged{animation:pip-pulse 2s infinite}
+@keyframes pip-pulse{0%,100%{box-shadow:0 0 4px var(--c)}50%{box-shadow:0 0 10px var(--c)}}
+
+/* AVATAR CREATOR */
+.avatar-stage{
+  display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:420px;
+}
+.avatar-display{
+  width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:60px;background:var(--card2);border:3px solid rgba(255,255,255,0.1);
+  transition:all .4s;position:relative;overflow:hidden;
+}
+.avatar-display.powered{
+  box-shadow:0 0 0 4px #f59e0b, 0 0 30px rgba(245,158,11,0.5);
+  border-color:#f59e0b;
+  animation:avatarGlow 2s infinite;
+}
+@keyframes avatarGlow{0%,100%{box-shadow:0 0 0 4px #f59e0b,0 0 20px rgba(245,158,11,0.3)}50%{box-shadow:0 0 0 6px #f59e0b,0 0 40px rgba(245,158,11,0.6)}}
+.avatar-name-input{
+  background:var(--card2);border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;
+  color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;padding:10px 16px;
+  width:100%;outline:none;text-align:center;
+}
+.avatar-name-input:focus{border-color:var(--accent1)}
+.avatar-picker{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.avi-opt{
+  width:52px;height:52px;border-radius:50%;background:var(--card2);border:2px solid rgba(255,255,255,0.1);
+  display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;transition:all .2s;
+}
+.avi-opt:hover,.avi-opt.selected{border-color:var(--accent1);transform:scale(1.1);box-shadow:0 0 12px rgba(245,158,11,0.4)}
+
+/* CORE GRID */
+.core-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:400px}
+.core-card{
+  background:var(--card2);border-radius:16px;padding:16px;display:flex;flex-direction:column;
+  align-items:center;gap:8px;border:2px solid rgba(255,255,255,0.08);cursor:pointer;
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.core-card:hover:not(.done){transform:translateY(-3px);border-color:rgba(255,255,255,0.2)}
+.core-card.done{border-color:var(--cc);box-shadow:0 0 16px color-mix(in srgb,var(--cc) 30%,transparent)}
+.core-card .core-icon{font-size:34px}
+.core-card .core-name{font-family:'Baloo 2',cursive;font-size:14px;font-weight:700}
+.core-card .core-status{font-size:11px;color:var(--muted);font-weight:600}
+.core-card.done .core-status{color:var(--cc);font-weight:800}
+.core-bar{width:100%;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden}
+.core-bar-fill{height:100%;border-radius:3px;background:var(--cc);width:0%;transition:width .5s}
+
+/* BUTTONS */
+.btn{
+  background:var(--accent1);color:#000;font-family:'Baloo 2',cursive;font-size:15px;font-weight:800;
+  border:none;border-radius:50px;padding:12px 28px;cursor:pointer;transition:all .2s;
+  box-shadow:0 4px 14px rgba(245,158,11,0.35);
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(245,158,11,0.5)}
+.btn.green{background:var(--accent2);box-shadow:0 4px 14px rgba(16,185,129,0.35);color:#fff}
+.btn.blue{background:var(--accent3);box-shadow:0 4px 14px rgba(59,130,246,0.35);color:#fff}
+.btn.pink{background:var(--accent4);box-shadow:0 4px 14px rgba(236,72,153,0.35);color:#fff}
+.btn.ghost{background:transparent;color:var(--text);border:1.5px solid rgba(255,255,255,0.2);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,0.05)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+
+/* SECTION TITLE */
+.sec-title{
+  font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;text-align:center;margin-bottom:6px;
+}
+.sec-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:16px;line-height:1.5}
+
+/* =================== MINI-GAME 1: CHEF'S TABLE =================== */
+.pantry-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:400px;margin-bottom:12px}
+.food-item{
+  background:var(--card2);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;
+  border:2px solid rgba(255,255,255,0.08);transition:all .2s;user-select:none;
+}
+.food-item:hover{border-color:var(--accent1);transform:scale(1.05)}
+.food-item.selected{border-color:var(--accent2);background:rgba(16,185,129,0.15)}
+.food-item.wrong{border-color:#ef4444;animation:shake .3s ease;background:rgba(239,68,68,0.1)}
+.food-item .fi-emoji{font-size:24px;display:block}
+.food-item .fi-name{font-size:10px;color:var(--muted);font-weight:600;margin-top:2px}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+.plate-zone{
+  width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,0.05);
+  border:3px dashed rgba(255,255,255,0.2);display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:center;gap:2px;padding:10px;margin:0 auto 12px;transition:all .3s;
+}
+.plate-zone.ready{border-color:var(--accent2);background:rgba(16,185,129,0.1)}
+.plate-food{font-size:18px;animation:popIn .3s ease}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+
+.nutrient-bars{width:100%;max-width:360px}
+.nbar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nbar-label{font-size:11px;font-weight:700;color:var(--muted);width:60px;text-align:right}
+.nbar-track{flex:1;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden}
+.nbar-fill{height:100%;border-radius:4px;background:var(--accent2);width:0%;transition:width .6s}
+.nbar-pct{font-size:11px;font-weight:700;color:var(--text);width:34px}
+
+.order-ticket{
+  background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:12px;padding:12px 16px;width:100%;max-width:380px;margin-bottom:12px;
+}
+.order-ticket .ticket-title{font-family:'Baloo 2',cursive;font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:6px}
+.order-ticket .ticket-targets{display:flex;flex-wrap:wrap;gap:6px}
+.target-pill{
+  background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);
+  border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--accent1);
+}
+.target-pill.met{background:rgba(16,185,129,0.2);border-color:var(--accent2);color:var(--accent2)}
+
+/* =================== MINI-GAME 2: GERM ZONE MAZE =================== */
+.maze-area{
+  width:100%;max-width:400px;background:rgba(255,255,255,0.03);
+  border-radius:16px;padding:14px;border:1px solid rgba(255,255,255,0.08);
+  margin-bottom:14px;
+}
+.room-indicator{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
+.room-dot{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted);transition:all .3s}
+.room-dot.current{background:var(--accent2);border-color:var(--accent2);color:#000}
+.room-dot.passed{background:rgba(16,185,129,0.3);border-color:var(--accent2);color:var(--accent2)}
+
+.room-visual{
+  background:rgba(0,0,0,0.3);border-radius:12px;padding:16px;text-align:center;margin-bottom:12px;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.germ-icon{font-size:38px;animation:germFloat 2s ease-in-out infinite}
+@keyframes germFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.room-question{font-size:13px;font-weight:700;color:var(--text);margin-top:8px;line-height:1.4}
+
+.hygiene-options{display:flex;flex-direction:column;gap:8px;width:100%}
+.hygiene-opt{
+  background:var(--card2);border:1.5px solid rgba(255,255,255,0.1);border-radius:10px;
+  padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600;
+  display:flex;align-items:center;gap:10px;transition:all .2s;
+}
+.hygiene-opt:hover{border-color:rgba(255,255,255,0.25);background:rgba(255,255,255,0.05)}
+.hygiene-opt.correct{border-color:var(--accent2);background:rgba(16,185,129,0.15);color:var(--accent2)}
+.hygiene-opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.1);color:#ef4444}
+
+.keys-display{display:flex;gap:6px;margin-bottom:10px;justify-content:center}
+.key-icon{font-size:18px;transition:all .3s}
+.key-icon.lost{opacity:0.2;filter:grayscale(1)}
+
+/* =================== MINI-GAME 3: ENERGY SURGE =================== */
+.rhythm-stage{
+  width:100%;max-width:380px;background:rgba(0,0,0,0.3);border-radius:16px;
+  overflow:hidden;position:relative;height:220px;margin-bottom:12px;display:flex;flex-direction:column;
+}
+.rhythm-lane{flex:1;position:relative;overflow:hidden}
+.beat-circle{
+  position:absolute;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:18px;font-weight:800;color:#000;
+  left:50%;transform:translateX(-50%);
+  animation:beatDrop linear var(--dur,2s) forwards;
+}
+@keyframes beatDrop{from{top:-50px}to{top:200px}}
+.tap-zone{
+  height:60px;background:rgba(255,255,255,0.05);border-top:2px solid rgba(255,255,255,0.1);
+  display:flex;align-items:center;justify-content:center;gap:14px;cursor:pointer;
+  transition:background .15s;
+}
+.tap-zone:active,.tap-zone.tapped{background:rgba(255,255,255,0.12)}
+.tap-btn{
+  width:50px;height:50px;border-radius:50%;border:3px solid rgba(255,255,255,0.2);
+  background:rgba(255,255,255,0.05);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .1s;font-family:'Baloo 2',cursive;font-weight:800;color:var(--text);
+}
+.tap-btn:active{transform:scale(0.85);background:rgba(255,255,255,0.2)}
+.hit-flash{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Baloo 2',cursive;font-size:18px;font-weight:800;pointer-events:none;animation:hitFlash .5s ease forwards;z-index:10}
+@keyframes hitFlash{0%{opacity:1;transform:translate(-50%,-70%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-120%) scale(0.8)}}
+.stamina-bar{width:100%;max-width:380px;height:14px;background:rgba(255,255,255,0.1);border-radius:7px;overflow:hidden;margin-bottom:8px}
+.stamina-fill{height:100%;background:linear-gradient(90deg,#3b82f6,#10b981);border-radius:7px;transition:width .4s;width:0%}
+.exercise-label{text-align:center;font-family:'Baloo 2',cursive;font-size:16px;font-weight:700;margin-bottom:8px}
+.bio-fact{
+  background:rgba(59,130,246,0.1);border-left:3px solid var(--accent3);
+  border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);
+  max-width:380px;width:100%;margin-bottom:12px;line-height:1.5;
+}
+
+/* =================== MINI-GAME 4: SCROLL SMART =================== */
+.phone-frame{
+  width:260px;background:#111;border-radius:30px;border:4px solid #333;
+  overflow:hidden;position:relative;margin:0 auto 14px;
+}
+.phone-notch{height:22px;background:#111;display:flex;align-items:center;justify-content:center}
+.phone-notch-inner{width:60px;height:6px;background:#222;border-radius:3px}
+.feed-container{height:320px;overflow:hidden;position:relative;background:#0a0a0a}
+.feed-post{
+  background:#1a1a1a;border-radius:0;padding:12px 14px;border-bottom:1px solid #222;
+  transition:transform .4s,opacity .4s;
+}
+.feed-post.swiping-right{transform:translateX(120px) rotate(8deg);opacity:0}
+.feed-post.swiping-left{transform:translateX(-120px) rotate(-8deg);opacity:0}
+.post-user{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.post-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px}
+.post-name{font-size:12px;font-weight:700;color:#ddd}
+.post-handle{font-size:10px;color:#666}
+.post-content{font-size:12px;color:#bbb;line-height:1.4;margin-bottom:8px}
+.post-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
+.post-badge.safe{background:rgba(16,185,129,0.2);color:#10b981}
+.post-badge.unsafe{background:rgba(239,68,68,0.2);color:#ef4444}
+.post-badge.tricky{background:rgba(245,158,11,0.2);color:#f59e0b}
+.swipe-hint{display:flex;justify-content:space-between;width:260px;margin:0 auto 8px}
+.swipe-hint span{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px}
+.swipe-btns{display:flex;gap:12px;justify-content:center}
+.swipe-btn{
+  width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;font-size:22px;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.swipe-btn:active{transform:scale(0.88)}
+.thinking-btn{
+  background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:20px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;color:var(--muted);
+  margin:6px auto;display:block;font-family:'Nunito',sans-serif;transition:all .2s;
+}
+.thinking-btn:hover{background:rgba(255,255,255,0.1);color:var(--text)}
+.thinking-timer{
+  text-align:center;font-size:13px;font-weight:700;color:var(--accent3);margin:4px 0;min-height:18px;
+}
+.replay-overlay{
+  background:rgba(0,0,0,0.85);border-radius:12px;padding:14px;
+  width:100%;max-width:300px;margin:0 auto 10px;border:1.5px solid #ef4444;
+}
+.replay-title{font-family:'Baloo 2',cursive;font-size:14px;color:#ef4444;margin-bottom:6px;text-align:center}
+.replay-flags{display:flex;flex-direction:column;gap:5px}
+.replay-flag{font-size:11px;color:#fca5a5;display:flex;gap:6px;line-height:1.4}
+.dscore-bars{width:100%;max-width:360px}
+.dscore-row{margin-bottom:10px}
+.dscore-label{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px}
+.dscore-track{height:10px;background:rgba(255,255,255,0.1);border-radius:5px;overflow:hidden}
+.dscore-fill{height:100%;border-radius:5px;background:var(--accent4);transition:width .8s}
+
+/* REPORT CARD */
+.report-card{
+  background:var(--card2);border-radius:20px;padding:20px;width:100%;max-width:400px;
+  border:2px solid rgba(245,158,11,0.3);
+}
+.report-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.report-icon{font-size:26px;width:36px;text-align:center}
+.report-info{flex:1}
+.report-name{font-size:13px;font-weight:700;color:var(--text)}
+.report-score-bar{height:8px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;margin-top:4px}
+.report-score-fill{height:100%;border-radius:4px;transition:width 1s}
+.report-score-pct{font-size:12px;font-weight:700;min-width:36px;text-align:right}
+
+/* FINALE */
+.finale-avatar{
+  width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:70px;background:var(--card2);
+  animation:finaleGlow 2s ease-in-out infinite;
+  border:4px solid var(--accent1);margin:0 auto 16px;
+}
+@keyframes finaleGlow{
+  0%,100%{box-shadow:0 0 0 8px rgba(245,158,11,0.2),0 0 40px rgba(245,158,11,0.3)}
+  50%{box-shadow:0 0 0 16px rgba(245,158,11,0.1),0 0 60px rgba(245,158,11,0.5)}
+}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.badge-pill{
+  background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.12);
+  border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;
+}
+
+/* PROGRESS TOAST */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:rgba(16,185,129,0.9);color:#fff;font-family:'Baloo 2',cursive;font-weight:700;
+  font-size:14px;padding:10px 20px;border-radius:50px;
+  animation:toastIn .3s ease, toastOut .3s ease 2s forwards;
+  z-index:999;pointer-events:none;white-space:nowrap;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(-50%) translateY(20px)}}
+</style>
+</head>
+<body>
+
+<!-- ===== SCREEN: AVATAR CREATOR ===== -->
+<div class="screen active" id="screen-create">
+  <div class="topbar"><span class="game-title">⚡ Level Up Your Avatar</span></div>
+  <div class="sec-title">Create Your Health Avatar</div>
+  <div class="sec-sub">Choose your look, give your avatar a name, then start charging the 4 power cores!</div>
+  <div class="avatar-stage">
+    <div class="avatar-display" id="avatar-main">😴</div>
+    <div class="avatar-picker">
+      <div class="avi-opt selected" data-v="😴">😴</div>
+      <div class="avi-opt" data-v="🧒">🧒</div>
+      <div class="avi-opt" data-v="👧">👧</div>
+      <div class="avi-opt" data-v="🧑">🧑</div>
+      <div class="avi-opt" data-v="👦">👦</div>
+      <div class="avi-opt" data-v="🧑‍🦱">🧑‍🦱</div>
+      <div class="avi-opt" data-v="🧑‍🦰">🧑‍🦰</div>
+      <div class="avi-opt" data-v="🧑‍🦳">🧑‍🦳</div>
+    </div>
+    <input class="avatar-name-input" id="avatar-name" placeholder="Give your avatar a name..." maxlength="20" value="">
+    <button class="btn" onclick="startHub()">Begin Adventure ➡</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN: HUB ===== -->
+<div class="screen" id="screen-hub">
+  <div class="topbar">
+    <span id="hub-avatar-display" style="font-size:22px">😴</span>
+    <span class="game-title" id="hub-name-display">Your Avatar</span>
+    <div class="cores-mini" id="cores-mini"></div>
+  </div>
+  <div class="sec-title">Power Core HQ</div>
+  <div class="sec-sub">Charge all 4 cores to fully power up your avatar!</div>
+  <div class="avatar-display" id="hub-avatar" style="margin-bottom:14px;font-size:52px;width:90px;height:90px">😴</div>
+  <div class="core-grid" id="core-grid"></div>
+  <div style="margin-top:16px;text-align:center;font-size:12px;color:var(--muted)" id="hub-hint">Tap a core to start that mini-game</div>
+</div>
+
+<!-- ===== SCREEN: CHEF'S TABLE ===== -->
+<div class="screen" id="screen-chef">
+  <div class="topbar"><span style="font-size:18px">🍱</span><span class="game-title">Chef's Table</span><span id="chef-timer" style="margin-left:auto;font-family:'Baloo 2',cursive;font-weight:800;font-size:16px;color:var(--accent1)">45s</span></div>
+  <div class="order-ticket">
+    <div class="ticket-title">🎟 Chef's Order — Balance this meal!</div>
+    <div class="ticket-targets" id="ticket-targets"></div>
+  </div>
+  <div class="plate-zone" id="plate-zone">
+    <span style="font-size:11px;color:var(--muted)">Tap to plate →</span>
+  </div>
+  <div class="nutrient-bars" id="nutrient-bars"></div>
+  <div class="sec-sub" id="chef-msg" style="margin-top:8px;min-height:18px;font-size:12px"></div>
+  <div class="pantry-grid" id="pantry-grid"></div>
+  <div class="btn-row" id="chef-btns" style="display:none">
+    <button class="btn green" onclick="finishChef()">Submit Plate ✓</button>
+    <button class="btn ghost" onclick="resetChef()">Reset Plate 🔄</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN: GERM ZONE ===== -->
+<div class="screen" id="screen-germ">
+  <div class="topbar"><span style="font-size:18px">🚿</span><span class="game-title">Escape the Germ Zone</span><div class="keys-display" id="keys-display"></div></div>
+  <div class="room-indicator" id="room-dots"></div>
+  <div class="maze-area">
+    <div class="room-visual" id="room-visual"></div>
+    <div class="hygiene-options" id="hygiene-options"></div>
+  </div>
+  <div id="germ-feedback" style="min-height:16px;text-align:center;font-size:12px;font-weight:700;margin-bottom:8px;color:var(--accent2)"></div>
+</div>
+
+<!-- ===== SCREEN: ENERGY SURGE ===== -->
+<div class="screen" id="screen-energy">
+  <div class="topbar"><span style="font-size:18px">⚡</span><span class="game-title">Energy Surge</span><span id="energy-score-disp" style="margin-left:auto;font-family:'Baloo 2',cursive;font-weight:800;font-size:14px;color:var(--accent3)">Score: 0</span></div>
+  <div class="exercise-label" id="exercise-label">Get Ready!</div>
+  <div class="stamina-bar"><div class="stamina-fill" id="stamina-fill"></div></div>
+  <div id="bio-fact-box" class="bio-fact" style="display:none"></div>
+  <div class="rhythm-stage" id="rhythm-stage">
+    <div class="rhythm-lane" id="rhythm-lane"></div>
+    <div class="tap-zone" id="tap-zone" onclick="handleTap()">
+      <div class="tap-btn" id="tap-btn">TAP</div>
+    </div>
+  </div>
+  <div id="energy-streak" style="text-align:center;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px">Streak: 0</div>
+  <div id="energy-status" style="text-align:center;font-size:13px;color:var(--accent3);min-height:16px"></div>
+</div>
+
+<!-- ===== SCREEN: SCROLL SMART ===== -->
+<div class="screen" id="screen-scroll">
+  <div class="topbar"><span style="font-size:18px">📱</span><span class="game-title">Scroll Smart</span><span id="scroll-score-disp" style="margin-left:auto;font-family:'Baloo 2',cursive;font-weight:800;font-size:14px;color:var(--accent4)">Score: 0</span></div>
+  <div class="swipe-hint">
+    <span style="background:rgba(239,68,68,0.2);color:#ef4444">👈 Skip / Unsafe</span>
+    <span style="background:rgba(16,185,129,0.2);color:#10b981">Safe / Engage 👉</span>
+  </div>
+  <div class="phone-frame">
+    <div class="phone-notch"><div class="phone-notch-inner"></div></div>
+    <div class="feed-container" id="feed-container"></div>
+  </div>
+  <div id="replay-area"></div>
+  <button class="thinking-btn" id="think-btn" onclick="thinkingTime()">⏸ Thinking Time (5s)</button>
+  <div class="thinking-timer" id="think-timer"></div>
+  <div class="swipe-btns">
+    <button class="swipe-btn" style="background:rgba(239,68,68,0.25);border:2px solid #ef4444" onclick="doSwipe('left')">✕</button>
+    <button class="swipe-btn" style="background:rgba(16,185,129,0.25);border:2px solid #10b981" onclick="doSwipe('right')">✓</button>
+  </div>
+  <div id="scroll-progress" style="text-align:center;font-size:11px;color:var(--muted);margin-top:8px"></div>
+</div>
+
+<!-- ===== SCREEN: FINALE ===== -->
+<div class="screen" id="screen-finale">
+  <div class="topbar"><span class="game-title" style="margin:auto">🎉 Avatar Powered Up!</span></div>
+  <div class="finale-avatar" id="finale-avatar">😴</div>
+  <div style="font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;text-align:center;margin-bottom:4px" id="finale-name"></div>
+  <div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:14px">All 4 cores charged — your Health Report Card:</div>
+  <div class="badge-row" id="finale-badges"></div>
+  <div class="report-card" id="report-card"></div>
+  <div class="btn-row"><button class="btn" onclick="restartGame()">Play Again 🔄</button></div>
+</div>
+
+<script>
+// ======= GLOBAL STATE =======
+const G = {
+  avatarEmoji:'😴', avatarName:'My Avatar',
+  cores:{chef:0,germ:0,energy:0,scroll:0},
+  badges:[],
+  scores:{chef:0,germ:0,energy:0,scroll:0}
+};
+
+const CORES = [
+  {id:'chef',name:'Nutrition Core',icon:'🍱',color:'#f59e0b',screen:'screen-chef',label:'Chef\'s Table'},
+  {id:'germ',name:'Hygiene Core',icon:'🚿',color:'#10b981',screen:'screen-germ',label:'Escape Germ Zone'},
+  {id:'energy',name:'Energy Core',icon:'⚡',color:'#3b82f6',screen:'screen-energy',label:'Energy Surge'},
+  {id:'scroll',name:'Smart Core',icon:'📱',color:'#ec4899',screen:'screen-scroll',label:'Scroll Smart'}
+];
+
+// ======= AVATAR CREATOR =======
+document.querySelectorAll('.avi-opt').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.avi-opt').forEach(x=>x.classList.remove('selected'));
+    el.classList.add('selected');
+    G.avatarEmoji = el.dataset.v;
+    document.getElementById('avatar-main').textContent = G.avatarEmoji;
+  });
+});
+
+function startHub(){
+  const n = document.getElementById('avatar-name').value.trim();
+  G.avatarName = n || 'My Avatar';
+  renderHub(); showScreen('screen-hub');
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showToast(msg){
+  const old = document.querySelector('.toast'); if(old) old.remove();
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(),2500);
+}
+
+// ======= HUB =======
+function renderHub(){
+  document.getElementById('hub-avatar').textContent = G.avatarEmoji;
+  document.getElementById('hub-avatar-display').textContent = G.avatarEmoji;
+  document.getElementById('hub-name-display').textContent = G.avatarName;
+
+  // core pips
+  const mini = document.getElementById('cores-mini');
+  mini.innerHTML = CORES.map(c=>`<div class="core-pip" id="pip-${c.id}" style="--c:${c.color}"></div>`).join('');
+  
+  const grid = document.getElementById('core-grid');
+  grid.innerHTML = CORES.map(c=>{
+    const done = G.cores[c.id]>=1;
+    return `<div class="core-card ${done?'done':''}" style="--cc:${c.color}" onclick="${done?'':` launchCore('${c.id}')`}">
+      <div class="core-icon">${done?'✅':c.icon}</div>
+      <div class="core-name" style="color:${c.color}">${c.name}</div>
+      <div class="core-status">${done?'CHARGED!':'Tap to Start'}</div>
+      <div class="core-bar"><div class="core-bar-fill" style="width:${done?100:0}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const allDone = CORES.every(c=>G.cores[c.id]);
+  if(allDone){
+    document.getElementById('hub-hint').textContent='All cores charged! View your report ⬇';
+    document.getElementById('core-grid').insertAdjacentHTML('afterend',
+      `<button class="btn" style="margin-top:14px" onclick="showFinale()">See Your Power-Up! 🌟</button>`);
+  }
+}
+
+function launchCore(id){
+  if(id==='chef') initChef();
+  else if(id==='germ') initGerm();
+  else if(id==='energy') initEnergy();
+  else if(id==='scroll') initScroll();
+  showScreen(CORES.find(c=>c.id===id).screen);
+}
+
+function chargeCore(id, score, badge){
+  G.cores[id]=1; G.scores[id]=score;
+  if(badge) G.badges.push(badge);
+  showToast(`${CORES.find(c=>c.id===id).icon} Core Charged! +${badge||''}`);
+  const pip=document.getElementById('pip-'+id);
+  if(pip){pip.style.background=CORES.find(c=>c.id===id).color;pip.classList.add('charged')}
+  setTimeout(()=>{renderHub();showScreen('screen-hub');},1200);
+}
+
+// ===========================
+// MINI-GAME 1: CHEF'S TABLE
+// ===========================
+const FOODS = [
+  {emoji:'🥛',name:'Milk',nutrients:['calcium'],healthy:true},
+  {emoji:'🥚',name:'Eggs',nutrients:['protein','iron'],healthy:true},
+  {emoji:'🌿',name:'Spinach',nutrients:['iron','vitamins'],healthy:true},
+  {emoji:'🍌',name:'Banana',nutrients:['vitamins'],healthy:true},
+  {emoji:'🫘',name:'Dal',nutrients:['protein','iron'],healthy:true},
+  {emoji:'🧀',name:'Paneer',nutrients:['calcium','protein'],healthy:true},
+  {emoji:'🫓',name:'Roti',nutrients:['carbs'],healthy:true},
+  {emoji:'🍊',name:'Orange',nutrients:['vitamins','calcium'],healthy:true},
+  {emoji:'🥦',name:'Broccoli',nutrients:['iron','vitamins','calcium'],healthy:true},
+  {emoji:'🥜',name:'Peanuts',nutrients:['protein'],healthy:true},
+  {emoji:'🍚',name:'Rice',nutrients:['carbs'],healthy:true},
+  {emoji:'🍗',name:'Chicken',nutrients:['protein','iron'],healthy:true},
+  {emoji:'🍟',name:'Chips',nutrients:[],healthy:false},
+  {emoji:'🥤',name:'Cola',nutrients:[],healthy:false},
+  {emoji:'🍩',name:'Donut',nutrients:[],healthy:false},
+  {emoji:'🍬',name:'Candy',nutrients:[],healthy:false}
+];
+const CHEF_ORDERS = [
+  {targets:['iron','calcium','protein'],hint:'Build a strong body meal'},
+  {targets:['protein','vitamins','carbs'],hint:'Exam-day energy meal'},
+  {targets:['calcium','iron','vitamins'],hint:'Bone and blood booster'}
+];
+let chefState={order:null,plated:[],timerId:null,timeLeft:45,submitted:false};
+
+function initChef(){
+  chefState={order:CHEF_ORDERS[Math.floor(Math.random()*CHEF_ORDERS.length)],plated:[],timerId:null,timeLeft:45,submitted:false};
+  const plate=document.getElementById('plate-zone');
+  plate.innerHTML='<span style="font-size:11px;color:var(--muted)">Tap foods to plate →</span>';
+  document.getElementById('chef-btns').style.display='none';
+  document.getElementById('chef-msg').textContent='';
+  renderOrderTicket(); renderPantry(); renderNutrientBars(); startChefTimer();
+}
+
+function renderOrderTicket(){
+  document.getElementById('ticket-targets').innerHTML=
+    chefState.order.targets.map(t=>`<div class="target-pill" id="tp-${t}">${t.charAt(0).toUpperCase()+t.slice(1)}</div>`).join('');
+}
+
+function renderPantry(){
+  const shuffled=[...FOODS].sort(()=>Math.random()-0.5);
+  document.getElementById('pantry-grid').innerHTML=shuffled.map((f,i)=>
+    `<div class="food-item" id="fi-${i}" onclick="plateFoodById(${FOODS.indexOf(f)})">
+      <span class="fi-emoji">${f.emoji}</span><span class="fi-name">${f.name}</span>
+    </div>`
+  ).join('');
+  // store mapping
+  document.querySelectorAll('.food-item').forEach((el,i)=>{
+    el.dataset.idx = FOODS.indexOf(shuffled[i]);
+  });
+}
+
+function plateFoodById(idx){
+  if(chefState.submitted) return;
+  const food=FOODS[idx];
+  if(!food.healthy){
+    const els=[...document.querySelectorAll('.food-item')].filter(e=>parseInt(e.dataset.idx)===idx);
+    els.forEach(e=>{e.classList.add('wrong');setTimeout(()=>e.classList.remove('wrong'),600)});
+    document.getElementById('chef-msg').textContent='Not quite — that\'s not a nutritious choice!';
+    return;
+  }
+  if(chefState.plated.includes(idx)) return;
+  chefState.plated.push(idx);
+  updatePlate(); updateNutrientBars();
+  document.getElementById('chef-btns').style.display='flex';
+  document.getElementById('chef-msg').textContent='';
+}
+
+function updatePlate(){
+  const zone=document.getElementById('plate-zone');
+  const foods=chefState.plated.map(i=>FOODS[i]);
+  zone.innerHTML=foods.map(f=>`<span class="plate-food">${f.emoji}</span>`).join('');
+  if(foods.length) zone.classList.add('ready'); else zone.classList.remove('ready');
+}
+
+function updateNutrientBars(){
+  const met={iron:0,calcium:0,protein:0,vitamins:0,carbs:0};
+  chefState.plated.forEach(i=>FOODS[i].nutrients.forEach(n=>{met[n]=Math.min(100,met[n]+40)}));
+  ['iron','calcium','protein','vitamins'].forEach(n=>{
+    const f=document.getElementById('nbar-'+n);
+    if(f) f.style.width=met[n]+'%';
+    const p=document.getElementById('nbar-pct-'+n);
+    if(p) p.textContent=met[n]+'%';
+    const tp=document.getElementById('tp-'+n);
+    if(tp) tp.classList.toggle('met',met[n]>=40);
+  });
+}
+
+function renderNutrientBars(){
+  document.getElementById('nutrient-bars').innerHTML=
+    ['iron','calcium','protein','vitamins'].map(n=>
+      `<div class="nbar-row">
+        <div class="nbar-label">${n.charAt(0).toUpperCase()+n.slice(1)}</div>
+        <div class="nbar-track"><div class="nbar-fill" id="nbar-${n}"></div></div>
+        <div class="nbar-pct" id="nbar-pct-${n}">0%</div>
+      </div>`
+    ).join('');
+}
+
+function startChefTimer(){
+  chefState.timeLeft=45;
+  document.getElementById('chef-timer').textContent='45s';
+  chefState.timerId=setInterval(()=>{
+    chefState.timeLeft--;
+    document.getElementById('chef-timer').textContent=chefState.timeLeft+'s';
+    if(chefState.timeLeft<=0){clearInterval(chefState.timerId);finishChef();}
+  },1000);
+}
+
+function resetChef(){chefState.plated=[];updatePlate();renderNutrientBars();updateNutrientBars();}
+
+function finishChef(){
+  if(chefState.submitted) return; chefState.submitted=true;
+  clearInterval(chefState.timerId);
+  const met=chefState.order.targets.filter(t=>{
+    const total=chefState.plated.reduce((s,i)=>{return s+(FOODS[i].nutrients.includes(t)?40:0)},0);
+    return total>=40;
+  });
+  const score=met.length*Math.round(100/chefState.order.targets.length);
+  G.scores.chef=score;
+  const badge = score>=80 ? "👨‍🍳 Chef's Hat" : null;
+  showScreen('screen-hub');
+  chargeCore('chef', score, badge);
+}
+
+// ===========================
+// MINI-GAME 2: GERM ZONE
+// ===========================
+const ROOMS=[
+  {icon:'🦠',question:'A germ cloud blocks the path — what removes it?',
+   options:[{text:'🧼 Wash hands with soap',correct:true},{text:'🌸 Spray perfume',correct:false},{text:'🧻 Wipe with tissue',correct:false}]},
+  {icon:'🚻',question:'Used sanitary pad on the floor — what should you do?',
+   options:[{text:'🗑 Leave it there',correct:false},{text:'🧻 Wrap in paper and bin it',correct:true},{text:'🚽 Flush it down the toilet',correct:false}]},
+  {icon:'💦',question:'Sweaty armpits after PE class — what\'s next?',
+   options:[{text:'🙈 Ignore and go to class',correct:false},{text:'🚿 Wash and change clothes',correct:true},{text:'💨 Spray deodorant only',correct:false}]},
+  {icon:'🌸',question:'Best way to manage menstrual hygiene?',
+   options:[{text:'🩸 Change pad every 8+ hours',correct:false},{text:'✅ Change pad every 4-6 hours',correct:true},{text:'🚿 Use water only, no product',correct:false}]},
+  {icon:'🧪',question:'TRUE or FALSE: You should brush teeth only once a day.',
+   options:[{text:'✅ False — brush twice daily',correct:true},{text:'❌ True — once is enough',correct:false},{text:'🤷 Doesn\'t matter',correct:false}]}
+];
+let germState={room:0,keys:3,firstTry:true,score:0};
+
+function initGerm(){
+  germState={room:0,keys:3,firstTry:true,score:0};
+  renderGermRoom();
+}
+
+function renderGermRoom(){
+  const r=ROOMS[germState.room];
+  // dots
+  document.getElementById('room-dots').innerHTML=
+    ROOMS.map((_,i)=>`<div class="room-dot ${i<germState.room?'passed':i===germState.room?'current':''}">${i+1}</div>`).join('');
+  // keys
+  document.getElementById('keys-display').innerHTML=
+    [0,1,2].map(i=>`<span class="key-icon ${i>=germState.keys?'lost':''}">🗝</span>`).join('');
+  // room
+  document.getElementById('room-visual').innerHTML=
+    `<div class="germ-icon">${r.icon}</div><div class="room-question">${r.question}</div>`;
+  // options
+  const opts=[...r.options].sort(()=>Math.random()-0.5);
+  document.getElementById('hygiene-options').innerHTML=
+    opts.map((o,i)=>`<div class="hygiene-opt" onclick="pickGerm(this,${r.options.indexOf(o)},${i})">${o.text}</div>`).join('');
+  document.getElementById('germ-feedback').textContent='';
+  germState.firstTry=true;
+}
+
+function pickGerm(el,origIdx,_){
+  const r=ROOMS[germState.room];
+  const correct=r.options[origIdx].correct;
+  const allOpts=document.querySelectorAll('.hygiene-opt');
+  allOpts.forEach(o=>o.style.pointerEvents='none');
+  el.classList.add(correct?'correct':'wrong');
+  if(correct){
+    document.getElementById('germ-feedback').textContent='✅ Correct! Door unlocked!';
+    document.getElementById('germ-feedback').style.color='var(--accent2)';
+    if(germState.firstTry) germState.score+=20;
+    setTimeout(()=>{
+      germState.room++;
+      if(germState.room>=ROOMS.length) finishGerm();
+      else renderGermRoom();
+    },1000);
+  } else {
+    germState.firstTry=false;
+    germState.keys=Math.max(0,germState.keys-1);
+    document.getElementById('germ-feedback').textContent='❌ Not quite — a key lost! Try again.';
+    document.getElementById('germ-feedback').style.color='#ef4444';
+    document.getElementById('keys-display').innerHTML=
+      [0,1,2].map(i=>`<span class="key-icon ${i>=germState.keys?'lost':''}">🗝</span>`).join('');
+    setTimeout(()=>{
+      allOpts.forEach(o=>o.style.pointerEvents='auto');
+      el.classList.remove('wrong');
+      document.getElementById('germ-feedback').textContent='';
+    },800);
+  }
+}
+
+function finishGerm(){
+  const badge = germState.keys===3 ? '🦸 Hygiene Hero' : null;
+  chargeCore('germ', germState.score, badge);
+}
+
+// ===========================
+// MINI-GAME 3: ENERGY SURGE
+// ===========================
+const EXERCISES=[
+  {name:'Skipping Rope',icon:'🪢',color:'#f59e0b',bpm:600},
+  {name:'Yoga Flow',icon:'🧘',color:'#10b981',bpm:900},
+  {name:'Football Kicks',icon:'⚽',color:'#3b82f6',bpm:700},
+  {name:'Dance Battle',icon:'💃',color:'#ec4899',bpm:500}
+];
+const BIO_FACTS=[
+  "Exercise releases endorphins — nature's mood boosters that make you feel happier!",
+  "Your heart beats faster during exercise to pump oxygen-rich blood to muscles.",
+  "Regular activity improves sleep quality and helps the brain focus better.",
+  "Even 20 minutes of movement a day reduces anxiety and stress significantly!"
+];
+let energyState={round:0,score:0,streak:0,maxStreak:0,stamina:0,beatTimer:null,beatActive:false,lastBeatTime:0,totalBeats:0,hitBeats:0};
+
+function initEnergy(){
+  energyState={round:0,score:0,streak:0,maxStreak:0,stamina:0,beatTimer:null,beatActive:false,lastBeatTime:0,totalBeats:0,hitBeats:0};
+  document.getElementById('stamina-fill').style.width='0%';
+  document.getElementById('energy-score-disp').textContent='Score: 0';
+  document.getElementById('bio-fact-box').style.display='none';
+  startEnergyRound();
+}
+
+function startEnergyRound(){
+  if(energyState.round>=4){finishEnergy();return;}
+  const ex=EXERCISES[energyState.round];
+  document.getElementById('exercise-label').textContent=ex.icon+' '+ex.name;
+  document.getElementById('energy-status').textContent='';
+  document.getElementById('bio-fact-box').style.display='none';
+  energyState.beatActive=true;
+  energyState.totalBeats=0; energyState.hitBeats=0;
+  let beatsLeft=12;
+  clearInterval(energyState.beatTimer);
+  energyState.beatTimer=setInterval(()=>{
+    if(beatsLeft<=0){
+      clearInterval(energyState.beatTimer);
+      energyState.beatActive=false;
+      setTimeout(showBioFact,400);
+      return;
+    }
+    spawnBeat(ex.color,ex.icon);
+    energyState.totalBeats++;
+    energyState.lastBeatTime=Date.now();
+    beatsLeft--;
+  },ex.bpm);
+}
+
+function spawnBeat(color,icon){
+  const lane=document.getElementById('rhythm-lane');
+  const b=document.createElement('div');
+  b.className='beat-circle';
+  b.style.background=color; b.style.setProperty('--dur','1.8s');
+  b.textContent=icon; b.id='beat-'+Date.now();
+  b.dataset.spawnTime=Date.now();
+  lane.appendChild(b);
+  setTimeout(()=>{if(b.parentNode)b.remove()},1900);
+}
+
+function handleTap(){
+  if(!energyState.beatActive) return;
+  const lane=document.getElementById('rhythm-lane');
+  const beats=[...lane.querySelectorAll('.beat-circle')];
+  const now=Date.now();
+  let hit=null;
+  beats.forEach(b=>{
+    const age=now-parseInt(b.dataset.spawnTime);
+    if(age>1200&&age<1900) hit=b;
+  });
+  const zone=document.getElementById('tap-zone');
+  const flash=document.createElement('div');flash.className='hit-flash';
+  if(hit){
+    energyState.hitBeats++;energyState.streak++;
+    if(energyState.streak>energyState.maxStreak) energyState.maxStreak=energyState.streak;
+    const pts=hit?15:5;energyState.score+=pts;
+    energyState.stamina=Math.min(100,energyState.stamina+(100/40));
+    flash.textContent='PERFECT!';flash.style.color='#10b981';
+    hit.remove();
+    document.getElementById('stamina-fill').style.width=energyState.stamina+'%';
+    document.getElementById('energy-score-disp').textContent='Score: '+energyState.score;
+  } else {
+    energyState.streak=0;
+    flash.textContent='MISS';flash.style.color='#ef4444';
+  }
+  document.getElementById('energy-streak').textContent='Streak: '+energyState.streak;
+  zone.appendChild(flash);setTimeout(()=>flash.remove(),500);
+}
+
+function showBioFact(){
+  const box=document.getElementById('bio-fact-box');
+  box.textContent='🧠 '+BIO_FACTS[energyState.round];
+  box.style.display='block';
+  energyState.round++;
+  setTimeout(()=>{box.style.display='none';startEnergyRound();},3000);
+}
+
+function finishEnergy(){
+  const pct=energyState.totalBeats>0?Math.round((energyState.hitBeats/energyState.totalBeats)*100):50;
+  const badge=pct>=80?'🏃 Active Body':null;
+  chargeCore('energy',energyState.score,badge);
+}
+
+// ===========================
+// MINI-GAME 4: SCROLL SMART
+// ===========================
+const FEED_POSTS=[
+  {user:'Priya S.',handle:'@priya_science',avatar:'👧',content:'Just finished my science project on photosynthesis! Check it out 🌱',type:'safe',correct:'right'},
+  {user:'Unknown123',handle:'@no_mutual_friends',avatar:'❓',content:'Hey! I noticed your profile. Can I get your phone number? 😊',type:'unsafe',correct:'left',flags:["Stranger with no mutual friends","Asking for personal contact info — never share!"]},
+  {user:'Rahul M.',handle:'@rahul_cricket',avatar:'👦',content:'School cricket match this Friday at 4pm. Come support the team! 🏏',type:'safe',correct:'right'},
+  {user:'Anon_gossip',handle:'@drama_daily',avatar:'🤫',content:'Did you hear what happened to Zara at lunch today? She was SO embarrassing... 😂',type:'tricky',correct:'left',flags:["Spreading rumours about a classmate","Even sharing this post hurts someone — this is cyberbullying"]},
+  {user:'StayFit_Tips',handle:'@health_guru99',avatar:'💪',content:'You MUST try this SECRET diet — only 500 calories a day to lose weight fast!',type:'unsafe',correct:'left',flags:["Dangerous health misinformation","Extreme dieting is harmful for growing adolescents"]},
+  {user:'School Board',handle:'@schoolevents',avatar:'🏫',content:'Annual Science Fair registrations open! Forms available at the office 📋',type:'safe',correct:'right'},
+  {user:'Stranger_DM',handle:'@cool_friend_new',avatar:'🕶',content:'I have a surprise for you... but don\'t tell your parents about this 🤫',type:'unsafe',correct:'left',flags:["Dangerous — asking to hide from parents","Safe adults never ask you to keep secrets from your family!"]},
+  {user:'Aisha K.',handle:'@aisha_reads',avatar:'📚',content:'Loving this book about space exploration. Highly recommend for science lovers! 🚀',type:'safe',correct:'right'},
+  {user:'FakePrize',handle:'@winner_alert',avatar:'🎁',content:'You\'ve WON a smartphone! Click here and enter your address to claim it NOW ⏰',type:'unsafe',correct:'left',flags:["Fake prize scam — too good to be true","Never share your address with unknown online sources"]}
+];
+let scrollState={idx:0,score:0,total:0,results:{safe:0,strangers:0,privacy:0,bullying:0,misinformation:0},thinking:false};
+
+function initScroll(){
+  scrollState={idx:0,score:0,total:0,results:{safe:0,strangers:0,privacy:0,bullying:0,misinformation:0},thinking:false};
+  document.getElementById('scroll-score-disp').textContent='Score: 0';
+  document.getElementById('replay-area').innerHTML='';
+  document.getElementById('think-timer').textContent='';
+  renderPost();
+}
+
+function renderPost(){
+  if(scrollState.idx>=FEED_POSTS.length){finishScroll();return;}
+  const p=FEED_POSTS[scrollState.idx];
+  document.getElementById('feed-container').innerHTML=
+    `<div class="feed-post" id="current-post">
+      <div class="post-user">
+        <div class="post-avatar" style="background:${p.type==='safe'?'#1a3a2a':p.type==='unsafe'?'#3a1a1a':'#3a2a0a'}">${p.avatar}</div>
+        <div><div class="post-name">${p.user}</div><div class="post-handle">${p.handle}</div></div>
+        <span class="post-badge ${p.type}">${p.type==='tricky'?'⚠ tricky':p.type}</span>
+      </div>
+      <div class="post-content">${p.content}</div>
+    </div>`;
+  document.getElementById('replay-area').innerHTML='';
+  document.getElementById('scroll-progress').textContent=`Post ${scrollState.idx+1} of ${FEED_POSTS.length}`;
+}
+
+function doSwipe(dir){
+  if(scrollState.thinking) return;
+  const p=FEED_POSTS[scrollState.idx];
+  const el=document.getElementById('current-post');
+  if(!el) return;
+  const correct=dir===p.correct;
+  scrollState.total++;
+  el.classList.add(dir==='right'?'swiping-right':'swiping-left');
+  if(correct){
+    const bonus=p.type==='tricky'?25:10;
+    scrollState.score+=bonus;
+    document.getElementById('scroll-score-disp').textContent='Score: '+scrollState.score;
+    if(p.type==='safe') scrollState.results.safe++;
+  } else {
+    if(p.flags) showReplay(p);
+  }
+  scrollState.idx++;
+  setTimeout(()=>{renderPost();},500);
+}
+
+function showReplay(p){
+  document.getElementById('replay-area').innerHTML=
+    `<div class="replay-overlay">
+      <div class="replay-title">🔴 Slow Motion Replay — Red Flags!</div>
+      <div class="replay-flags">${p.flags.map(f=>`<div class="replay-flag"><span>🚩</span><span>${f}</span></div>`).join('')}</div>
+    </div>`;
+}
+
+let thinkingInterval=null;
+function thinkingTime(){
+  if(scrollState.thinking) return;
+  scrollState.thinking=true;
+  let t=5;
+  document.getElementById('think-timer').textContent='⏸ '+t+'s to think...';
+  document.getElementById('think-btn').disabled=true;
+  thinkingInterval=setInterval(()=>{
+    t--;document.getElementById('think-timer').textContent=t>0?'⏸ '+t+'s to think...':'';
+    if(t<=0){clearInterval(thinkingInterval);scrollState.thinking=false;document.getElementById('think-btn').disabled=false;}
+  },1000);
+}
+
+function finishScroll(){
+  const pct=scrollState.total>0?Math.round((scrollState.score/(scrollState.total*10))*100):0;
+  const badge=scrollState.score>=(FEED_POSTS.length*10)?'🧠 Smart Scroller':null;
+  chargeCore('scroll',scrollState.score,badge);
+}
+
+// ===========================
+// FINALE
+// ===========================
+function showFinale(){
+  document.getElementById('finale-avatar').textContent=G.avatarEmoji;
+  document.getElementById('finale-avatar').classList.add('powered');
+  document.getElementById('finale-name').textContent=G.avatarName+' — Fully Powered!';
+  document.getElementById('finale-badges').innerHTML=
+    G.badges.map(b=>`<div class="badge-pill">${b}</div>`).join('')+
+    `<div class="badge-pill">🌟 Health Champion</div>`;
+  const total=Object.values(G.scores).reduce((a,b)=>a+b,0);
+  document.getElementById('report-card').innerHTML=CORES.map(c=>{
+    const s=Math.min(100,G.scores[c.id]);
+    const tips={chef:'Focus on including iron-rich foods.',germ:'Practice all 5 hygiene habits daily.',energy:'Aim for 20+ minutes of activity each day.',scroll:'Always pause before engaging with unknown senders.'};
+    return `<div class="report-row">
+      <div class="report-icon">${c.icon}</div>
+      <div class="report-info">
+        <div class="report-name">${c.name} — ${s>=80?'Excellent!':s>=50?'Good effort!':'Keep practising!'}</div>
+        <div class="report-score-bar"><div class="report-score-fill" style="background:${c.color};width:${s}%"></div></div>
+        ${s<80?`<div style="font-size:11px;color:var(--muted);margin-top:3px">${tips[c.id]}</div>`:''}
+      </div>
+      <div class="report-score-pct" style="color:${c.color};font-weight:800;font-size:13px">${s}%</div>
+    </div>`;
+  }).join('')+
+  `<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);text-align:center">
+    <div style="font-family:'Baloo 2',cursive;font-size:17px;font-weight:800;color:var(--accent1)">Total Health Score: ${Math.round(total/4)}%</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">Keep powering up your real-life health every day!</div>
+  </div>`;
+  showScreen('screen-finale');
+}
+
+function restartGame(){
+  Object.assign(G,{avatarEmoji:'😴',avatarName:'My Avatar',cores:{chef:0,germ:0,energy:0,scroll:0},badges:[],scores:{chef:0,germ:0,energy:0,scroll:0}});
+  document.getElementById('avatar-main').textContent='😴';
+  document.getElementById('avatar-name').value='';
+  document.querySelectorAll('.avi-opt').forEach(e=>e.classList.remove('selected'));
+  document.querySelector('[data-v="😴"]').classList.add('selected');
+  showScreen('screen-create');
+}
+</script>
+</body>
+</html>
